@@ -111,5 +111,5 @@ CAMERA_ASSETS = (
 CAMERA_LINKS={'phmr_droidcalib':'data/pretrain/droidcalib.pth'}
 CAMERA_KEYS=tuple(a['key'] for a in CAMERA_ASSETS)
 ASSETS += CAMERA_ASSETS
-INSTRUCTIONS = {a["key"]: "Review the official PromptHMR non-commercial license. Download the exact file from the official source, then Import it into this row. Google Drive may require a manual browser download." for a in ASSETS}
-INSTRUCTIONS.update({key:'Optional: required only for Moving Camera (DroidCalib + Metric3D). Run Setup_PromptHMR.cmd and choose camera support. Download/Import the exact verified file. Fixed Camera does not require it.' for key in CAMERA_KEYS})
+INSTRUCTIONS = {a["key"]: "请查看官方 PromptHMR 非商业许可。从官方来源下载确切文件，然后在此行导入。Google Drive 可能需要手动在浏览器中下载。" for a in ASSETS}
+INSTRUCTIONS.update({key:'可选：仅“移动相机”（DroidCalib + Metric3D）需要。请运行 Setup_PromptHMR.cmd 并选择相机支持。下载/导入确切且已验证的文件。“固定相机”不需要它。' for key in CAMERA_KEYS})

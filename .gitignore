@@ -108,3 +108,7 @@ third_party/**/.git/
 
 # Local temporary shader/kernel caches
 /temp/
+
+# Local web-server job staging (absolute local paths, do not commit)
+/.web_stage/
+/.web_uploads/

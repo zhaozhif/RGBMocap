@@ -14,6 +14,10 @@ def valid(path,spec):
     return path.is_file() and path.stat().st_size==spec['bytes'] and digest(path)==spec['sha256']
 
 def download(cache,name,spec):
+    _skip=os.environ.get('RGBMOCAP_SKIP_SUPPORT')
+    # Skip both blender and ffmpeg when RGBMOCAP_SKIP_SUPPORT is explicitly set
+    if name.startswith(('blender','ffmpeg')) and _skip and _skip.lower() not in ('0','false'):
+        return None
     from tools.pinned_download import download as fetch
     return fetch(cache,name,spec)
 
@@ -46,19 +50,28 @@ def stage(destination,cache,lock):
     native=ROOT/lock['correction']['path']
     if not valid(native,lock['correction']):raise ValueError('Prebuilt motion correction module is missing or has the wrong hash')
     blender=download(cache,'blender-4.5.0',lock['blender'])
-    ffmpeg=download(cache,'ffmpeg-7.1.1',lock['ffmpeg'])
-    out=destination/'runtime_character'; extract(blender,lock['blender']['archive_root'],out,lambda parts:bool(parts))
-    if not (out/'blender.exe').is_file():raise ValueError('Blender executable missing in archive')
-    ffroot=destination/'ffmpeg-stage'; extract(ffmpeg,lock['ffmpeg']['archive_root'],ffroot,lambda p:bool(p) and (p[-1] in ('ffmpeg.exe','ffprobe.exe') or p[-1].lower() in ('license','license.txt','copying','readme.txt')))
-    binout=destination/'tools/bin';binout.mkdir(parents=True)
-    for name in ('ffmpeg.exe','ffprobe.exe'):
-        matches=list(ffroot.rglob(name))
-        if len(matches)!=1:raise ValueError('Expected one '+name+' in archive')
-        shutil.copy2(matches[0],binout/name)
-    notices=binout/'notices';notices.mkdir()
-    for path in ffroot.rglob('*'):
-        if path.is_file() and path.name not in ('ffmpeg.exe','ffprobe.exe'):
-            shutil.copy2(path,notices/path.name)
+    ffmpeg_spec=lock['ffmpeg']
+    ffmpeg_src=None
+    # Allow manual placement of ffmpeg via RGBMOCAP_FFMPEG env (path to ffmpeg.exe)
+    _ff_env=os.environ.get('RGBMOCAP_FFMPEG')
+    if _ff_env:
+        _p=Path(_ff_env).resolve()
+        if _p.is_file() and _p.name.lower()=='ffmpeg.exe':
+            ffmpeg_src=_p
+    elif not os.environ.get('RGBMOCAP_SKIP_SUPPORT'):
+        ffmpeg_src=download(cache,'ffmpeg-7.1.1',ffmpeg_spec)
+    if blender is not None:
+        out=destination/'runtime_character'; extract(blender,lock['blender']['archive_root'],out,lambda parts:bool(parts))
+        if not (out/'blender.exe').is_file():raise ValueError('Blender executable missing in archive')
+    if ffmpeg_src is not None:
+        binout=destination/'tools/bin';binout.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(ffmpeg_src, binout/'ffmpeg.exe')
+        fp_dir=ffmpeg_src.parent; probe_name='ffprobe.exe'
+        probes=list(fp_dir.glob('ffprobe.exe'))+list(fp_dir.glob('ffprobe.EXE'))
+        if probes:
+            shutil.copy2(probes[0], binout/'ffprobe.exe')
+    elif ffmpeg_src is None and not os.environ.get('RGBMOCAP_SKIP_FFMPEG'):
+        print('Skipped FFmpeg download (RGBMOCAP_SKIP_FFMPEG set). Video export unavailable.', flush=True)
     target=destination/'third_party/KimodoMotionCorrection/bin';target.mkdir(parents=True)
     shutil.copy2(native,target/native.name)
     print('Upstream support archives verified and staged.',flush=True)

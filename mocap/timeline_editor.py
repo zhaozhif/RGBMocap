@@ -4,6 +4,7 @@ from PySide6.QtCore import Qt, QRectF, QPointF, Signal
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import QSlider, QSizePolicy
 from .footlock_editor import FootLockEditor
+from .i18n import tr
 
 
 class TimelineSlider(FootLockEditor,QSlider):
@@ -249,7 +250,7 @@ class TimelineSlider(FootLockEditor,QSlider):
                 p.drawLine(QPointF(x,25),QPointF(x,self.height()))
             p.restore()
             p.setPen(QColor("#999999"))
-            p.drawText(9,17,"Frame")
+            p.drawText(9,17,tr("Frame"))
             for frame in range(first,math.ceil(self.view_start+self.span())+1,step):
                 x = self.frame_x(frame)
                 p.setPen(QColor("#b3b3b3"))
@@ -257,10 +258,11 @@ class TimelineSlider(FootLockEditor,QSlider):
             for row,label,color in rows:
                 y = 28+row*row_height
                 p.setPen(QColor("#aaaaaa"))
-                p.drawText(QRectF(8, y, 53, row_height), Qt.AlignVCenter, label)
+                p.drawText(QRectF(8, y, 53, row_height), Qt.AlignVCenter, tr(label))
                 p.setPen(QColor("#b1b9c1" if row == 0 else "#aebeb4"))
                 text = self.video_track_label if row == 0 else ((self.person_name or "Body animation") if self.has_motion else "No motion data")
                 if row==1 and getattr(self,"live_preview",False):text="PEAR live preview — no recording"
+                text=tr(text)
                 left, right = self.clip_edges() if row == 0 else (self.LEFT, self.width() - self.RIGHT)
                 left, right = max(self.LEFT, left), min(self.width() - self.RIGHT, right)
                 p.drawText(QRectF(left + 12, y, max(0, right - left - 24), row_height), Qt.AlignVCenter, text)

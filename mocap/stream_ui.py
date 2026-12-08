@@ -293,5 +293,7 @@ class StreamWorkspace:
             else:
                 status = f'Connected · {len(sources)} people at this frame'
         status = self._stream_port_error or status
-        if self.stream_status.text() != status:
+        # Compare the raw English text: the visible label is translated.
+        if getattr(self, '_stream_status_raw', None) != status:
+            self._stream_status_raw = status
             self.stream_status.setText(status)

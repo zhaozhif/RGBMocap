@@ -9,8 +9,8 @@ _manifest = json.loads((ROOT / 'installer/gemx-models.json').read_text(encoding=
 ASSETS = _manifest['models']
 KEYS = tuple(row['key'] for row in ASSETS)
 INSTRUCTIONS = {
-    'gemx_detector': ('Download All extracts the official YOLOX archive automatically. For manual import, '
-                      'open the supported ZIP and select the extracted end2end.onnx.'),
+    'gemx_detector': ('“全部下载”会自动解压官方 YOLOX 压缩包。手动导入时，'
+                      '打开受支持的 ZIP 并选择解压后的 end2end.onnx。'),
 }
 
 

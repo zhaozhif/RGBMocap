@@ -33,6 +33,7 @@ def main():
     from PySide6.QtCore import QTimer
     from mocap.gui import MainWindow
     from mocap.theme import configure_application
+    from mocap.i18n import install as install_chinese_ui, translate_tree
     # QOpenGLWidget's private FBO format does not configure the top-level
     # window's composition context. Avoid blocking input on that context's
     # default swap interval; camera redraws are paced in MotionView.
@@ -42,11 +43,13 @@ def main():
     app = QApplication(sys.argv[:1])
     app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "assets" / "rgbmocap-icon.png")))
     configure_application(app)
+    install_chinese_ui(app)
     window = MainWindow(args.video)
     window.bone_overlay.setChecked(args.smoke_bone_overlay=='on' if args.smoke_bone_overlay else args.smoke_render_mode!='raw')
     if args.project:
         window.load_project(args.project)
     window.show()
+    translate_tree(window)
     if args.smoke_camera_distance is not None:
         window.motion_view.auto_fit = False
         window.motion_view.distance = max(0.4, min(80, args.smoke_camera_distance))

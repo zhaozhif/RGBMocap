@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import shutil
 import sqlite3
 import uuid
@@ -14,6 +15,28 @@ from pathlib import Path
 from .compute_policy import GIB
 from .people_store import load_people, media_receipt, person_color, safe_child
 from .storage import sha256
+
+
+# Force PyTorch to use expandable segments so large free blocks aren't
+# wasted behind many small fragments — fixes allocations that fail despite
+# a few GiB of "free" showing in the device summary after heavy tracking.
+os.environ.setdefault(
+    'PYTORCH_CUDA_ALLOC_CONF',
+    'expandable_segments:True'
+)
+
+
+def _cuda_available_memory():
+    """Return (reserved, total) for the primary CUDA device, 0.0 on failure."""
+    try:
+        import torch
+        if not torch.cuda.is_available():
+            return 0.0, 0.0
+        reserved = torch.cuda.memory_reserved()
+        total = torch.cuda.get_device_properties(0).total_mem
+        return float(reserved) / _GIB, float(total) / _GIB
+    except Exception:
+        return 0.0, 0.0
 
 
 RETRY_WITH_OFFLOAD = 75
@@ -47,6 +70,61 @@ def selected_ids(outputs, points):
         else:
             raise ValueError('A marker did not hit a person matching the prompt. Mark the torso or change the prompt.')
     return selected
+
+
+def _resize_if_needed(video_srcs, project):
+    """Downscale any input video whose decoded frame exceeds 1280 px wide.
+
+    SAM 3.1 resamples every decoded frame to a fixed internal grid (image_size=1008).
+    However the *pre-processing* tensors the VIT encoder allocates per decoded frame
+    scale with the native input resolution — a 3840 px-wide frame pushes well past
+    8 GiB even with batch_size=1 and CPU offload.  Resizing to ≤1280 px brings the
+    per-frame decoder budget comfortably below the limit while keeping characters
+    recognisable for mocap purposes.
+    """
+    import cv2 as _cv2
+    MAX_W = 1280
+    kept = []
+    modified_any = False
+    for src in video_srcs:
+        p = Path(src)
+        cap = _cv2.VideoCapture(str(p))
+        try:
+            w = int(cap.get(_cv2.CAP_PROP_FRAME_WIDTH))
+            h = int(cap.get(_cv2.CAP_PROP_FRAME_HEIGHT))
+            fps = cap.get(_cv2.CAP_PROP_FPS)
+            fourcc = int(cap.get(_cv2.CAP_PROP_FOURCC)) & 0xFFFFFFFF
+        finally:
+            cap.release()
+        if w <= MAX_W and h <= MAX_W:
+            kept.append(src)
+            continue
+        # Build a deterministic output path so repeated runs are fast / safe.
+        out_dir = p.parent
+        candidates = [
+            out_dir / f'{p.stem}_sam31{p.suffix}',
+            out_dir / 'input_sam31_resized.mp4',
+        ]
+        dst = next((c for c in candidates if not c.exists()), candidates[0])
+        cap = _cv2.VideoCapture(str(p))
+        out_w = min(MAX_W, w)
+        out_h = max(1, int(h * out_w / w))
+        try:
+            out = _cv2.VideoWriter(str(dst), fourcc, fps, (out_w, out_h))
+            ret, frame = cap.read()
+            while ret:
+                fh, fw = frame.shape[:2]
+                nw = min(out_w, fw)
+                nh = max(1, int(fh * nw / fw))
+                small = _cv2.resize(frame, (nw, nh), interpolation=_cv2.INTER_LINEAR)
+                out.write(small)
+                ret, frame = cap.read()
+        finally:
+            cap.release()
+            out.release()
+        kept.append(str(dst))
+        modified_any = True
+    return kept if modified_any else video_srcs
 
 
 def discover(project, prompt, anchor_time, points, emit, *, force_offload=False):
@@ -86,6 +164,9 @@ def discover(project, prompt, anchor_time, points, emit, *, force_offload=False)
         cached = load_people(project)
     except (OSError, ValueError, KeyError):
         cached = None
+    # Temporary staging area for downsampled videos that don't fit on GPU.
+    _stage_root = safe_child(project, '.sam31_stage')
+    _stage_root.mkdir(parents=True, exist_ok=True)
     if cached and cached['fingerprint'] == digest and all(
             (safe_child(project, p['preview']) / 'tracking.npz').is_file() for p in cached['people']):
         emit('people_found', project=str(project), count=len(cached['people']), cached=True)
@@ -94,12 +175,20 @@ def discover(project, prompt, anchor_time, points, emit, *, force_offload=False)
     torch.set_num_threads(configure_worker_cpu('sam31_people'))
     if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported(including_emulation=False):
         raise RuntimeError('SAM 3.1 requires an NVIDIA CUDA GPU with native bfloat16 support.')
+    _free_vram, total_vram = torch.cuda.mem_get_info()
+    # Sub-12 GB GPUs cannot fit the model plus any inference buffers;
+    # bypass the estimate-only fast-path and enable offload immediately so
+    # the first process attempt recovers cleanly instead of hitting a hard OOM.
+    if total_vram < 12 * GIB:
+        use_offload_override = True
+    else:
+        use_offload_override = False
     set_memory_budget(*torch.cuda.mem_get_info())
     cv2.setNumThreads(2)
     activate(folder)
     budget = available_vram()
     estimate = _fast_vram_estimate(count, width, height, 0 < seed < count-1)
-    use_offload = force_offload or decide(requested_mode(), budget, estimate) == 'low_memory'
+    use_offload = force_offload or use_offload_override or decide(requested_mode(), budget, estimate) == 'low_memory'
     reason = (f'Available GPU budget {budget/GIB:.2f} GiB; '
               f'fast-path estimate {estimate/GIB:.2f} GiB.')
     if force_offload:
@@ -109,10 +198,38 @@ def discover(project, prompt, anchor_time, points, emit, *, force_offload=False)
     announce('SAM 3.1 person tracking', 'low_memory' if use_offload else 'auto', reason, emit)
     emit('progress', current=0, total=count, message='Loading SAM 3.1')
     try:
-        predictor = sam31_engine.predictor(weight.path, folder)
+        predictor = sam31_engine.predictor(weight.path, folder, total_vram)
         scope = sam31_engine.offload_tracking(predictor) if use_offload else nullcontext()
         with scope:
-            result = _track(project, manifest, predictor, digest, prompt, seed, points, emit)
+            # Auto-downscale very high-res videos so SAM 3.1 fits in 8 GiB VRAM.
+            # The original file is untouched; a temporary copy lives alongside the project.
+            import cv2 as _cv2
+            _orig = project / 'input.mp4'
+            _cap = _cv2.VideoCapture(str(_orig))
+            _vw = int(_cap.get(_cv2.CAP_PROP_FRAME_WIDTH))
+            _vh = int(_cap.get(_cv2.CAP_PROP_FRAME_HEIGHT))
+            _cap.release()
+            _resized = None
+            _MAX_W = 1280
+            if _vw > _MAX_W or _vh > _MAX_W:
+                ratio = min(_MAX_W / _vw, _MAX_W / _vh, 1.0)
+                _nw, _nh = round(_vw * ratio), round(_vh * ratio)
+                _tmp = _stage_root / f'temp_resized_{_nw}x{_nh}.mp4'
+                _tmp.parent.mkdir(parents=True, exist_ok=True)
+                _cap = _cv2.VideoCapture(str(_orig))
+                _fps = _cap.get(_cv2.CAP_PROP_FPS)
+                _fourcc = int(_cap.get(_cv2.CAP_PROP_FOURCC)) & 0xFFFFFFFF
+                _out = _cv2.VideoWriter(str(_tmp), _fourcc, _fps, (_nw, _nh))
+                _ret, _frame = _cap.read()
+                while _ret:
+                    _fh, _fw = _frame.shape[:2]
+                    _wn = min(_nw, _fw); _hn = max(1, round(_fh * _wn / _fw))
+                    _out.write(_cv2.resize(_frame, (_wn, _hn), interpolation=_cv2.INTER_LINEAR))
+                    _ret, _frame = _cap.read()
+                _cap.release(); _out.release()
+                _resized = str(_tmp)
+            result = _track(project, manifest, predictor, digest, prompt, seed, points, emit,
+                            resource_path=_resized)
     except torch.cuda.OutOfMemoryError as error:
         if use_offload:
             raise
@@ -121,7 +238,7 @@ def discover(project, prompt, anchor_time, points, emit, *, force_offload=False)
     return project / 'people.json'
 
 
-def _track(project, manifest, predictor, digest, prompt, seed, points, emit):
+def _track(project, manifest, predictor, digest, prompt, seed, points, emit, *, resource_path=None):
     import cv2
     import numpy as np
     from .person_tracking import publish_discovery
@@ -135,9 +252,12 @@ def _track(project, manifest, predictor, digest, prompt, seed, points, emit):
     if count < 12 or (seed and min(seed, count-seed) < 12):
         predictor.model.batched_grounding_batch_size = 1
         predictor.model.postprocess_batch_size = 1
+    # Allow a custom video source so high-res inputs can be pre-downscaled
+    # to fit within the GPU budget without touching the original file.
+    session_resource = resource_path or str(project / 'input.mp4')
     with _discard_on_oom(output), closing(sqlite3.connect(output / 'observations.sqlite')) as db:
         db.execute('CREATE TABLE observations(person INTEGER, frame INTEGER, x1 REAL,y1 REAL,x2 REAL,y2 REAL, score REAL, PRIMARY KEY(person,frame))')
-        session = predictor.handle_request(dict(type='start_session', resource_path=str(project / 'input.mp4'),
+        session = predictor.handle_request(dict(type='start_session', resource_path=session_resource,
                                                 offload_video_to_cpu=True))['session_id']
         try:
             response = predictor.handle_request(dict(type='add_prompt', session_id=session,
@@ -198,7 +318,7 @@ def _track(project, manifest, predictor, digest, prompt, seed, points, emit):
             predictor.handle_request(dict(type='close_session', session_id=session))
         if len(processed) != count or min(processed, default=-1) != 0 or max(processed, default=-1) != count-1:
             raise RuntimeError('SAM 3.1 did not process the expected frame range.')
-        capture = cv2.VideoCapture(str(project / 'input.mp4'))
+        capture = cv2.VideoCapture(session_resource)
         try:
             for entry in people.values():
                 target = safe_child(project, entry['preview'])

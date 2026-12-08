@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from types import ModuleType
 from unittest.mock import patch
 
+_GIB = 1024**3
 
 def windows_builder():
     import cv2
@@ -49,7 +50,7 @@ def windows_builder():
     return model_builder
 
 
-def predictor(weights, folder):
+def predictor(weights, folder, total_vram=0):
     import torch
     from safetensors.torch import load_file
 
@@ -81,8 +82,16 @@ def predictor(weights, folder):
         return init(*args, **kwargs)
 
     result.model.init_state = init_video
-    result.model.batched_grounding_batch_size = 4
-    result.model.postprocess_batch_size = 4
+    # For sub-12 GB GPUs the VIT backbone + per-frame attention tensors exceed
+    # physical VRAM even with CPU offload. Process one frame at a time instead
+    # of the default 4 so every RoPE / attention activation fits alongside
+    # the ~6 GiB of model weights already resident on the device.
+    if total_vram < 12 * _GIB:
+        result.model.batched_grounding_batch_size = 1
+        result.model.postprocess_batch_size = 1
+    else:
+        result.model.batched_grounding_batch_size = 4
+        result.model.postprocess_batch_size = 4
     return result
 
 
@@ -157,6 +166,16 @@ def offload_tracking(predictor):
             # The pinned tracker queues non-blocking copies to storage.
             # Complete those copies before its CPU masks are read or modified.
             torch.cuda.current_stream(device=inference_state['device']).synchronize()
+            # On 8 GB GPUs the PyTorch caching allocator hoards freed blocks
+            # across thousands of small per-frame allocations (RoPE freqs,
+            # Q/K/V projections, attention scores).  empty_cache() compacts
+            # them into larger contiguous chunks so the next frame's
+            # allocation request can be satisfied without OOM.  Call every
+            # 15 frames to keep the overhead low while preventing fragmentation.
+            cache_count = inference_state.get('_frame_cache_count', 0) + 1
+            inference_state['_frame_cache_count'] = cache_count
+            if cache_count % 15 == 0:
+                torch.cuda.empty_cache()
             return result
         return call
 

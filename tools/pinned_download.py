@@ -107,7 +107,7 @@ def download(cache, name, spec, *, filename=None, allowed_hosts=None, max_second
             reset()
             metadata.write_text(json.dumps(pin), encoding='utf8')
             start = 0
-        headers = {'User-Agent': 'RGBMoCap-Setup/1', 'Accept-Encoding': 'identity'}
+        headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Accept-Encoding': 'identity'}
         if start:
             headers['Range'] = 'bytes=%d-' % start
         print('Downloading %s from upstream (attempt %d/3, %.1f/%.1f MiB)...' %

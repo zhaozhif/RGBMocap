@@ -1,5 +1,6 @@
 from __future__ import annotations
 from .tooltips import tooltip_text
+from .i18n import tr
 from .ui_refresh import batch_readiness
 from .validation_snapshot import read_only_checks
 
@@ -27,35 +28,35 @@ from .timeline import TimelineSlider
 from .preview_data import PreviewDataLoader, project_signature
 from .motion_tools import MOTION_TOOLS, selected_export, RESULTS, result_kind, result_options, result_is_current, base_result, body_result, has_handflow
 
-STAGES = {"prepare": "Prepare Video", "track": "Track Actor", "pva": "Analyze 2D", "gvhmr": "Initial 3D Reconstruction", "refine": "Refine Motion", "export": "Export", "download": "Model Manager", "diagnose": "Check System"}
+STAGES = {"prepare": "准备视频", "track": "追踪人物", "pva": "分析 2D", "gvhmr": "初始 3D 重建", "refine": "细化动作", "export": "导出", "download": "模型管理器", "diagnose": "检查系统"}
 
 from .theme import STYLE
-STAGES["mesh"] = "Prepare SMPL-X Mesh"
-STAGES['rig']='Prepare Bone Preview'
-STAGES['save_fbx']='Save FBX'
-STAGES['copy_bvh']='Save BVH'
-STAGES['save_blend']='Save Blender Project'
-STAGES['save_blend_scene']='Save MAMMA Blender Scene'
-STAGES["footmr"] = "Refine Ankles / FootMR"
-STAGES["handflow"] = "Infer Fingers / HandFlow"
-STAGES['correct'] = 'Motion Correction'
+STAGES["mesh"] = "准备 SMPL-X 网格"
+STAGES['rig']='准备骨骼预览'
+STAGES['save_fbx']='保存 FBX'
+STAGES['copy_bvh']='保存 BVH'
+STAGES['save_blend']='保存 Blender 工程'
+STAGES['save_blend_scene']='保存 MAMMA Blender 场景'
+STAGES["footmr"] = "细化脚踝 / FootMR"
+STAGES["handflow"] = "推断手指 / HandFlow"
+STAGES['correct'] = '动作校正'
 from .workspace_ui import build_workspace
 from .people_ui import PeopleWorkspace
 from .face_ui import FaceWorkspace
 from .stream_ui import StreamWorkspace
 from .project_save_ui import ProjectSaving
 from .project_workspace_ui import ModelWorkspace
-STAGES.update(mamma_prepare='Prepare Multi-view Videos',mamma_masks='MAMMA Person Masks',mamma_landmarks='MAMMA Surface Landmarks',mamma_camera='MAMMA Cameras',mamma_fit='MAMMA 3D Fit',mamma_publish='MAMMA Motion Correction and Preview')
-STAGES.update(prompthmr_prepare='Prepare PromptHMR Video',prompthmr_track='PromptHMR People and Masks',prompthmr_pose='PromptHMR Camera, Keypoints and Motion',prompthmr_world='PromptHMR Shared World and Post-optimization',prompthmr_publish='PromptHMR Motion Correction and Preview')
+STAGES.update(mamma_prepare='准备多视角视频',mamma_masks='MAMMA 人物掩码',mamma_landmarks='MAMMA 表面特征点',mamma_camera='MAMMA 相机',mamma_fit='MAMMA 3D 拟合',mamma_publish='MAMMA 动作校正与预览')
+STAGES.update(prompthmr_prepare='准备 PromptHMR 视频',prompthmr_track='PromptHMR 人物与掩码',prompthmr_pose='PromptHMR 相机、关键点与动作',prompthmr_world='PromptHMR 共享世界与后优化',prompthmr_publish='PromptHMR 动作校正与预览')
 from .gemx_ui import GemXWorkspace
-STAGES['gemx_reconstruct']='Reconstruct Native SOMA / GEM-X'
-STAGES['gemx_correct']='Motion Correction / GEM-X'
-STAGES['save_project']='Save Project As'
-STAGES.update(people='Find People',sam31_people='Find People with SAM 3.1',person='Prepare Person Motion',face_track='Track Face')
-STAGES.update(flow_camera='Estimate Scene Camera / VGGT-Omega', flow_features='Extract Body and Hand Features / SAM', flowhmr='Reconstruct Motion / FlowHMR', flow_export='Prepare FlowHMR Preview and FBX', import_model='Import Model')
-STAGES.update(exmr_preprocess='ExMR Body, Hand and Foot Keypoints',exmr_features='ExMR Body and Hand Features',exmr='Reconstruct Motion / ExMR')
+STAGES['gemx_reconstruct']='重建原生 SOMA / GEM-X'
+STAGES['gemx_correct']='动作校正 / GEM-X'
+STAGES['save_project']='项目另存为'
+STAGES.update(people='查找人物',sam31_people='使用 SAM 3.1 查找人物',person='准备人物动作',face_track='追踪面部')
+STAGES.update(flow_camera='估计场景相机 / VGGT-Omega', flow_features='提取身体和手部特征 / SAM', flowhmr='重建动作 / FlowHMR', flow_export='准备 FlowHMR 预览和 FBX', import_model='导入模型')
+STAGES.update(exmr_preprocess='ExMR 身体、手和脚关键点',exmr_features='ExMR 身体和手部特征',exmr='重建动作 / ExMR')
 
-STAGES.update(flow_batch='Process FlowHMR Motion',exmr_batch='Process ExMR Motion',gvhmr_batch='GVHMR Multi-person',features='GVHMR Image Observations')
+STAGES.update(flow_batch='处理 FlowHMR 动作',exmr_batch='处理 ExMR 动作',gvhmr_batch='GVHMR 多人',features='GVHMR 图像观测')
 
 class ModelDownloadDialog(QDialog):
     """Readable, selectable provider instructions with bounded scrolling."""
@@ -64,7 +65,7 @@ class ModelDownloadDialog(QDialog):
         self.manager = manager
         self.model_key = key
         from .models import BY_KEY, manual_download_page, manual_instructions_html
-        self.setWindowTitle(BY_KEY[key].name + " - Manual Download")
+        self.setWindowTitle(BY_KEY[key].name + " - 手动下载")
         self.setMinimumSize(360, 260)
         area = self.screen().availableGeometry()
         self.resize(min(680, max(360, area.width() - 80)),
@@ -153,10 +154,10 @@ class ModelsDialog(QDialog):
         # Stable sorting preserves the existing component order within each group.
         self.models = sorted((model for model in MODELS_LIST if model.key in keys),
                              key=lambda model: not bool(model.drive_id or model.download_url))
-        self.setWindowTitle(f"{self.tool.label} Model Manager")
+        self.setWindowTitle(f"{self.tool.label} 模型管理器")
         self.resize(850, min(540, max(360, self.screen().availableGeometry().height() - 80)))
         layout = QVBoxLayout(self)
-        description = QLabel(f"Models for {self.tool.label} and compatible add-ons.\nUse Auto Download for public files, or Manual Download and Import for any model.\nRegistered body model files are not redistributed by this app.")
+        description = QLabel(f"{self.tool.label} 及其兼容插件所需的模型。\n公开文件可用“自动下载”，任何模型也可用“手动下载”后“导入”。\n本应用不重新分发已注册的身体模型文件。")
         description.setWordWrap(True)
         layout.addWidget(description)
         if self.tool.key in SUPPORTED and window.people_tracker.currentData() == 'sam31':
@@ -177,8 +178,8 @@ class ModelsDialog(QDialog):
             except RuntimeError as error:
                 message=str(error)
             else:
-                message='GEM-X runtime is ready.'
-            note=QLabel(message+' Download All prepares nine files. Review the upstream terms before downloading. '
+                message='GEM-X 运行时已就绪。'
+            note=QLabel(message+'“全部下载”会准备九个文件。下载前请查看上游条款。 '
                 '<a style="color:#8ed2ff" href="https://huggingface.co/nvidia/GEM-X">GEM-X</a> · '
                 '<a style="color:#8ed2ff" href="https://huggingface.co/nvidia/SOMA-X">SOMA-X</a> · '
                 '<a style="color:#8ed2ff" href="https://github.com/open-mmlab/mmpose/tree/main/projects/rtmpose">Detector</a>')
@@ -190,7 +191,7 @@ class ModelsDialog(QDialog):
             note=QLabel(status()[1]+'\nPEAR support is included in install.cmd and update.cmd. Uses the existing shared runtime; Camera Align uses a small Flow-runtime support overlay. No CUDA compiler is needed. VGGT and GeoCalib are optional for multiple fixed views; model files are prepared separately below.')
             note.setWordWrap(True);layout.addWidget(note)
         self.table = QTableWidget(len(self.models), 3)
-        self.table.setHorizontalHeaderLabels(["Model", "Status", "Action"])
+        self.table.setHorizontalHeaderLabels(["模型", "状态", "操作"])
         self.table.horizontalHeader().setStretchLastSection(True)
         self.table.setColumnWidth(0, 300)
         self.table.setColumnWidth(1, 130)
@@ -202,7 +203,7 @@ class ModelsDialog(QDialog):
         self.task_status.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.task_status.setStyleSheet(
             'QTextBrowser { font-family:"' + QApplication.font().family() + '"; font-size:12px; padding:4px; }')
-        self.task_status.setPlainText("Ready to download or import models.")
+        self.task_status.setPlainText("就绪，可下载或导入模型。")
         layout.addWidget(self.task_status)
         self.task_progress = QProgressBar()
         self.task_progress.setTextVisible(False)
@@ -236,10 +237,10 @@ class ModelsDialog(QDialog):
     def refresh(self):
         from .models import STAGE_REQUIREMENTS
         for i, model in enumerate(self.models):
-            name = model.name + (" (Optional: HTD / 2D)" if self.tool.key == "gvhmr" and model.key == "pva" else "")
-            if self.tool.key=='pear' and model.key in STAGE_REQUIREMENTS['pear_align']:name+=' (Optional: Camera Align)'
+            name = tr(model.name) + ("（可选：HTD / 2D）" if self.tool.key == "gvhmr" and model.key == "pva" else "")
+            if self.tool.key=='pear' and model.key in STAGE_REQUIREMENTS['pear_align']:name+='（可选：相机对齐）'
             available = ready(model)
-            for column, text in ((0, name), (1, "Ready" if available else "Missing")):
+            for column, text in ((0, name), (1, "就绪" if available else "缺失")):
                 item = self.table.item(i, column)
                 if item is None:
                     item = QTableWidgetItem(); self.table.setItem(i, column, item)
@@ -304,8 +305,8 @@ class ModelsDialog(QDialog):
             if active:message+='\n'+w.task_info.text()
             if active and self._batch_total > 1 and not w.cancelled and not w.failed:
                 index = min(self._batch_total, max(1, self._batch_total - len(w.jobs)))
-                message = f"Model {index}/{self._batch_total}: " + message
-            self.task_status.setPlainText(message if len(message) <= 4096 else message[:4096] + "\nSee Console for the complete message.")
+                message = f"模型 {index}/{self._batch_total}：" + message
+            self.task_status.setPlainText(message if len(message) <= 4096 else message[:4096] + "\n完整消息请查看控制台。")
             self.task_status.setStyleSheet(
                 'QTextBrowser { font-family:"' + QApplication.font().family() +
                 '"; font-size:12px; padding:4px;' +
@@ -317,10 +318,10 @@ class ModelsDialog(QDialog):
                 self.task_progress.setRange(0, 100)
                 self.task_progress.setValue(0 if w.failed or w.cancelled else 100)
         elif w.busy:
-            self.task_status.setPlainText("Another task is running. You can still open manual download instructions.")
+            self.task_status.setPlainText("另一个任务正在运行。你仍可打开手动下载说明。")
             self.task_progress.setRange(0, 0)
         else:
-            self.task_status.setPlainText("Ready to download or import models.")
+            self.task_status.setPlainText("就绪，可下载或导入模型。")
             self.task_progress.setRange(0, 100); self.task_progress.setValue(0)
 
     def start_model_jobs(self, jobs):
@@ -1659,7 +1660,7 @@ class MainWindow(PreviewExportWorkspace,PearWorkspace,GemXWorkspace,PromptHMRWor
                 self.read_stderr(final=True)
             if code != 0 and not self.cancelled:
                 self.failed = True
-                if "failed" not in self.status.text():
+                if "failed" not in self.status.text() and "失败" not in self.status.text():
                     self.status.setText("Processing stopped. See the console for details.")
         except Exception as error:
             self.worker_completion_error(error)

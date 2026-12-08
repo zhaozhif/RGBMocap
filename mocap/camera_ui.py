@@ -123,7 +123,7 @@ class CameraTools:
         if token!=self.token:return
         self.message=message;self.w.motion_view.camera_message=message
         self.canvas.update();self.w.video_view.update();self.w.motion_view.update()
-    def preview(self):return self.w.view_choice.currentText()=='Camera Preview'
+    def preview(self):return self.w.view_choice.currentData()=='Camera Preview'
     def set_view(self,name):
         self.stack.setCurrentIndex(int(name=='Camera Preview'))
         if name!='Camera Preview':self.w.motion_view.set_view(name)
@@ -133,11 +133,12 @@ class CameraTools:
         w=self.w;view=w.motion_view;pear=getattr(w,'_pear_active',False)
         native_soma=w.model_choice.currentData()=='gemx'
         self.scale.setVisible(bool(self.data and not pear and view.show_cameras and not self.preview() and any(c['displacement'] is not None for c in self.data['cameras'])))
-        item=w.view_choice.model().item(w.view_choice.findText('Camera Preview'))
+        item=w.view_choice.model().item(w.view_choice.findData('Camera Preview'))
         if item is not None:item.setEnabled(not pear and not native_soma)
         w.viewport_checks['show_cameras'].setVisible(not native_soma and not pear)
         if (pear or native_soma) and self.preview():
-            w.view_choice.setCurrentText(view.view_name)
+            index=w.view_choice.findData(view.view_name)
+            if index >= 0:w.view_choice.setCurrentIndex(index)
         left=w.video_view.show_observations and w.project is not None and w.preview_data is not None
         wanted=(view.show_cameras or self.preview() or left) and not pear and not native_soma
         background=self.background_options().get(w.model_choice.currentData(),False)

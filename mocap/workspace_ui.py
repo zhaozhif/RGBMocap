@@ -168,13 +168,18 @@ def build_workspace(w):
     motion_header.addWidget(w.face_overlay)
     w.view_choice = QComboBox()
     w.view_choice.setToolTip(tooltip_text('Choose a viewing direction. This changes the camera, not the motion.'))
-    w.view_choice.addItems(["Perspective", "Front", "Back", "Right", "Left", "Top", "Bottom", "Camera Preview"])
+    # Keep the internal view name in item data so Chinese display text cannot
+    # break camera switching.
+    for view_name in ("Perspective", "Front", "Back", "Right", "Left", "Top", "Bottom", "Camera Preview"):
+        w.view_choice.addItem(view_name, view_name)
     from .camera_ui import CameraTools
     w.camera_tools=CameraTools(w,camera_stack,motion_header)
-    w.view_choice.currentTextChanged.connect(w.camera_tools.set_view)
+    w.view_choice.currentIndexChanged.connect(lambda _index: w.camera_tools.set_view(w.view_choice.currentData()))
     def view_changed(name):
+        index=w.view_choice.findData(name)
+        if index < 0:return
         w.view_choice.blockSignals(True)
-        w.view_choice.setCurrentText(name)
+        w.view_choice.setCurrentIndex(index)
         w.view_choice.blockSignals(False)
     w.motion_view.view_changed.connect(view_changed)
     motion_header.addWidget(w.view_choice)

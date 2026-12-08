@@ -113,16 +113,16 @@ MODELS_LIST.extend(Model(**entry) for entry in GEMX_ASSETS)
 BY_KEY = {model.key: model for model in MODELS_LIST}
 if len(BY_KEY)!=len(MODELS_LIST):raise ValueError('Duplicate model identifiers in the model registry.')
 MANUAL_INSTRUCTIONS = {
-    'flow_metadata': 'Download config.json from the root of the supported FlowHMR Hugging Face revision. Auto Download can fetch this small public file. Import the original JSON in this row. This checkpoint metadata is separate from flowhmr_latest/config.yml; do not replace the inference YAML with it.',
-    'exmr_config': 'Download config.json using the Supported file link below. It is the official ExMR checkpoint metadata, pinned to the same revision as exmr.safetensors. Return to the ExMR configuration row and click Import. Import the original JSON file without editing or renaming it. Auto Download can obtain this small public file directly.',
-    'mano_right': '1. Open the Recommended download link below, or click Open Download Page. This opens the official download server for the exact archive. Sign in and accept the provider terms; register on the official MANO website if needed.\n2. Download mano_v1_2.zip. If browsing the MANO website instead, this is Models & Code > Models & Code.\n3. Extract the ZIP and open mano_v1_2/models.\n4. Return to Hand Model / MANO Right, click Import and select MANO_RIGHT.pkl. Keep this PKL file intact.\nHandFlow uses a right-hand canonical model for both hands, reflecting the left result back. The separate SMPL-H downloads cannot replace this hand model.',
-    'smplx': '1. Open the SMPL-X download page below. Register or sign in and accept the provider terms.\n2. In the "SMPL-X Model" section, choose "Download SMPL-X v1.1 (NPZ+PKL, 830 MB)". Choose the standard v1.1 download listed above.\n3. Download models_smplx_v1_1.zip and extract the outer ZIP archive.\n4. Inside the extracted folder, open models, then smplx. Choose SMPLX_NEUTRAL.npz. Leave this NPZ file intact.\n5. Return to the Body Model / SMPL-X Neutral row and click Import. Select that single NPZ file; Missing changes to Ready after validation.',
+    'flow_metadata': '从受支持的 FlowHMR Hugging Face 版本根目录下载 config.json。“自动下载”可获取此小体积公开文件。在此行导入原始 JSON。此检查点元数据与 flowhmr_latest/config.yml 不同；不要用它替换推理 YAML。',
+    'exmr_config': '使用下方的“支持的文件”链接下载 config.json。它是官方 ExMR 检查点元数据，与 exmr.safetensors 固定在同一版本。回到 ExMR 配置行并点击“导入”。请导入原始 JSON 文件，不要编辑或重命名。“自动下载”可直接获取此小体积公开文件。',
+    'mano_right': '1. 打开下方的“推荐下载”链接，或点击“打开下载页面”。这会打开该压缩包的官方下载服务器。登录并接受提供方条款；如有需要，请在 MANO 官网注册。\n2. 下载 mano_v1_2.zip。若改在 MANO 网站浏览，其位置为“Models & Code > Models & Code”。\n3. 解压 ZIP 并打开 mano_v1_2/models。\n4. 回到“手部模型 / MANO Right”，点击“导入”并选择 MANO_RIGHT.pkl。请保持此 PKL 文件不变。\nHandFlow 对双手使用右手规范模型，并将左手结果镜像。单独的 SMPL-H 下载不能替代此手部模型。',
+    'smplx': '1. 打开下方的 SMPL-X 下载页面。注册或登录并接受提供方条款。\n2. 在“SMPL-X Model”区域选择“Download SMPL-X v1.1 (NPZ+PKL, 830 MB)”。请选择上述标准 v1.1 下载。\n3. 下载 models_smplx_v1_1.zip 并解压外层 ZIP。\n4. 在解压后的文件夹中打开 models，再打开 smplx。选择 SMPLX_NEUTRAL.npz。请保持此 NPZ 文件不变。\n5. 回到“身体模型 / SMPL-X Neutral”行并点击“导入”。选择该 NPZ 文件；校验通过后“缺失”会变为“就绪”。',
 
-    "pva": "Download pvanet.pt using the official Google Drive link below, then import that file here. Google Drive may temporarily limit downloads of this public file. If the limit also affects your browser, retry later. You can import a previously downloaded official copy. The app does not sign in or use account tokens.",
-    'smplh': "1. Open the Recommended AMASS download link below, or click Open Download Page. This opens the official download server. Sign in and accept the provider terms; register on the official MANO website if needed.\n2. Download smplh.tar.xz. On the MANO website this is \"Extended SMPL+H model\" marked \"used in AMASS project\" under Models & Code. This is the recommended model for this app.\n3. Extract smplh.tar.xz. If your extractor first produces a TAR file, extract that file as well.\n4. Open the extracted smplh folder, then neutral. Select model.npz and leave this NPZ file intact.\n5. Return to Body Model / AMASS SMPL-H Neutral and click Import. Select smplh/neutral/model.npz. This is the neutral model with 16 shape components.",
-    'flow_vggt': '1. Open facebook/VGGT-Omega on Hugging Face. Sign in, review the conditions and request access if required.\n2. Wait until your account has access, then open Files and versions.\n3. Find vggt_omega_1b_512.pt and download that file using its download button. The file link below opens it directly after access is granted.\n4. Return to the Scene Camera / VGGT-Omega 512 row and click Import. Select the downloaded PT file.\nThe app does not need your account password or access token.',
-    'flowhmr': '1. Open the supported file link below. It selects flowhmr_latest at the app-supported revision.\n2. Download flowhmr_latest.ckpt. If browsing the repository instead, open flowhmr_latest, not flowhmr_base.\n3. Return to Motion / FlowHMR latest and click Import to select the CKPT file. Also import the matching config.yml in its separate configuration row.',
-    'flow_config': '1. Open the supported file link below. It selects config.yml inside flowhmr_latest at the app-supported revision.\n2. Save that file. If your browser displays its contents, use the file download button or Save As to save config.yml.\n3. Return to FlowHMR configuration and click Import. Use the configuration paired with the supported flowhmr_latest checkpoint.',
+    "pva": "使用下方官方 Google Drive 链接下载 pvanet.pt，然后在此处导入该文件。Google Drive 可能会临时限制此公开文件的下载。若浏览器也受限，请稍后重试。你也可以导入之前下载的官方副本。应用不会登录或使用账户令牌。",
+    'smplh': "1. 打开下方的“推荐 AMASS 下载”链接，或点击“打开下载页面”。这会打开官方下载服务器。登录并接受提供方条款；如有需要，请在 MANO 官网注册。\n2. 下载 smplh.tar.xz。在 MANO 网站上，它位于“Models & Code”下的“Extended SMPL+H model”，标注为“used in AMASS project”。这是本应用推荐的模型。\n3. 解压 smplh.tar.xz。若解压工具先生成 TAR 文件，请再解压该文件。\n4. 打开解压后的 smplh 文件夹，再打开 neutral。选择 model.npz 并保持此 NPZ 文件不变。\n5. 回到“身体模型 / AMASS SMPL-H Neutral”并点击“导入”。选择 smplh/neutral/model.npz。这是带 16 个形状分量的中立模型。",
+    'flow_vggt': '1. 在 Hugging Face 打开 facebook/VGGT-Omega。登录、查看条件，如有需要请申请访问。\n2. 等待账户获得访问权限，然后打开“Files and versions”。\n3. 找到 vggt_omega_1b_512.pt 并用其下载按钮下载。获得访问权限后，下方文件链接会直接打开它。\n4. 回到“场景相机 / VGGT-Omega 512”行并点击“导入”。选择已下载的 PT 文件。\n应用不需要你的账户密码或访问令牌。',
+    'flowhmr': '1. 打开下方的“支持的文件”链接。它会选中应用支持版本中的 flowhmr_latest。\n2. 下载 flowhmr_latest.ckpt。若改为浏览仓库，请打开 flowhmr_latest，而不是 flowhmr_base。\n3. 回到“动作 / FlowHMR latest”并点击“导入”选择 CKPT 文件。还要在其单独的配置行导入匹配的 config.yml。',
+    'flow_config': '1. 打开下方的“支持的文件”链接。它会选中应用支持版本中 flowhmr_latest 内的 config.yml。\n2. 保存该文件。若浏览器直接显示其内容，请使用文件下载按钮或“另存为”保存 config.yml。\n3. 回到 FlowHMR 配置并点击“导入”。请使用与受支持 flowhmr_latest 检查点配对的配置。',
 
 }
 
@@ -132,42 +132,42 @@ MANUAL_INSTRUCTIONS.update(PEAR_INSTRUCTIONS)
 MANUAL_INSTRUCTIONS.update(GEMX_INSTRUCTIONS)
 
 for _key in ('mano_right','smplh'):
-    MANUAL_INSTRUCTIONS[_key] += ('\nIf the MANO website shows 502 Bad Gateway, use the Recommended download link below '
-        'to open the official download server and sign in there. If sign-in or downloading still fails, '
-        'retry later or import an official copy you already downloaded. This app does not need your password or access token.')
+    MANUAL_INSTRUCTIONS[_key] += ('\n如果 MANO 网站显示 502 Bad Gateway，请使用下方的“推荐下载”链接 '
+        '打开官方下载服务器并在那里登录。若登录或下载仍失败，'
+        '请稍后重试或导入你已下载的官方副本。本应用不需要你的密码或访问令牌。')
 
 for _key, _file in SAM_MANUAL_FILES.items():
     MANUAL_INSTRUCTIONS[_key] = (
-        '1. Open facebook/sam-3d-body-dinov3 on Hugging Face. Sign in and review its provider conditions. Complete the access request if required.\n'
-        '2. Once access is granted, open the Supported file link below. It selects the app-supported revision and exact file.\n'
-        '3. Download ' + _file + ' using the file download button. This is a single file; do not download another SAM model family.\n'
-        '4. Return to this model row and click Import. Select ' + Path(_file).name + '.\n'
-        '5. Repeat for the other two SAM rows: model.ckpt, model_config.yaml and assets/mhr_model.pt are all required. Use the same supported revision for all three.\n'
-        'The app does not need your account password or access token.')
+        '1. 在 Hugging Face 打开 facebook/sam-3d-body-dinov3。登录并查看提供方条件。如有需要，请完成访问申请。\n'
+        '2. 获得访问权限后，打开下方的“支持的文件”链接。它会选中应用支持的版本和确切文件。\n'
+        '3. 使用文件下载按钮下载 ' + _file + '。这是一个单独文件；不要下载其他 SAM 模型系列。\n'
+        '4. 回到此模型行并点击“导入”。选择 ' + Path(_file).name + '。\n'
+        '5. 对另外两个 SAM 行重复操作：model.ckpt、model_config.yaml 和 assets/mhr_model.pt 都是必需的。三者必须使用同一受支持版本。\n'
+        '应用不需要你的账户密码或访问令牌。')
 
 MANUAL_DETAILS = {
-    'exmr':dict(selection='twehrbein/ExMR > Files and versions > exmr.safetensors',location='exmr.safetensors',avoid='FootMR standalone weights, config.json (use the separate ExMR configuration row), or repository ZIPs.'),
-    'exmr_config':dict(selection='twehrbein/ExMR > Files and versions > config.json',location='config.json',avoid='Edited JSON, a different revision, an HTML page, or exmr.safetensors. Use the Supported file link for the matching revision.'),
-    'exmr_sapiens':dict(selection='facebook/sapiens2-pose-1b > Files and versions > sapiens2_1b_pose.safetensors',location='sapiens2_1b_pose.safetensors',avoid='Sapiens v1, 0.3B models, segmentation, depth or normal checkpoints.'),
-    'mano_right': dict(selection='Models & Code > Models & Code (mano_v1_2.zip)',location='mano_v1_2/models/MANO_RIGHT.pkl',avoid='SMPL+H archives, MANO_LEFT.pkl, or the outer ZIP file.'),
+    'exmr':dict(selection='twehrbein/ExMR > Files and versions > exmr.safetensors',location='exmr.safetensors',avoid='FootMR 独立权重、config.json（请使用单独的 ExMR 配置行）或仓库 ZIP。'),
+    'exmr_config':dict(selection='twehrbein/ExMR > Files and versions > config.json',location='config.json',avoid='编辑过的 JSON、其他版本、HTML 页面或 exmr.safetensors。请使用“支持的文件”链接获取匹配版本。'),
+    'exmr_sapiens':dict(selection='facebook/sapiens2-pose-1b > Files and versions > sapiens2_1b_pose.safetensors',location='sapiens2_1b_pose.safetensors',avoid='Sapiens v1、0.3B 模型、分割、深度或法线检查点。'),
+    'mano_right': dict(selection='Models & Code > Models & Code (mano_v1_2.zip)',location='mano_v1_2/models/MANO_RIGHT.pkl',avoid='SMPL+H 压缩包、MANO_LEFT.pkl 或外层 ZIP 文件。'),
     'smplx': dict(selection='SMPL-X Model > Download SMPL-X v1.1 (NPZ+PKL, 830 MB)',
         location='models/smplx/SMPLX_NEUTRAL.npz',
-        avoid='Removed-head-bun variants, Julia models, SMPL-X 2020, VPoser, male/female models, SMPLX_NEUTRAL.pkl, or the outer ZIP archive. Choose the standard v1.1 neutral NPZ listed above for GVHMR.'),
+        avoid='Removed-head-bun 变体、Julia 模型、SMPL-X 2020、VPoser、男/女模型、SMPLX_NEUTRAL.pkl 或外层 ZIP。请选择上述用于 GVHMR 的标准 v1.1 中立 NPZ。'),
     'smplh': dict(selection='Extended SMPL+H model (used in AMASS project)',
         location='smplh/neutral/model.npz'),
     'flow_vggt': dict(selection='Files and versions > vggt_omega_1b_512.pt',
-        location='vggt_omega_1b_512.pt (import the file itself)',
-        avoid='256_text, 416, the original VGGT checkpoint, or a repository ZIP. They cannot replace the required Omega 512 checkpoint.'),
+        location='vggt_omega_1b_512.pt（导入文件本身）',
+        avoid='256_text、416、原始 VGGT 检查点或仓库 ZIP。它们不能替代所需的 Omega 512 检查点。'),
     'flowhmr': dict(selection='flowhmr_latest > flowhmr_latest.ckpt',
-        location='flowhmr_latest/flowhmr_latest.ckpt',avoid='flowhmr_base or another checkpoint revision.'),
+        location='flowhmr_latest/flowhmr_latest.ckpt',avoid='flowhmr_base 或其他检查点版本。'),
     'flow_config': dict(selection='flowhmr_latest > config.yml',
-        location='flowhmr_latest/config.yml',avoid='The flowhmr_base configuration, config.json, an HTML page, or a configuration from a different revision.'),
+        location='flowhmr_latest/config.yml',avoid='flowhmr_base 配置、config.json、HTML 页面或其他版本的配置。'),
     'flow_metadata': dict(selection='Files and versions > config.json (repository root)',
-        location='config.json',avoid='config.yml, edited JSON, an HTML page, or a different revision.'),
+        location='config.json',avoid='config.yml、编辑过的 JSON、HTML 页面或其他版本。'),
 }
 for _key, _file in SAM_MANUAL_FILES.items():
     MANUAL_DETAILS[_key] = dict(selection='facebook/sam-3d-body-dinov3 > ' + _file,
-        location=_file,avoid='SAM image segmentation, SAM 3D Objects, standalone DINOv3 weights, or files from a different revision. Import each of the three supported SAM files in its own matching row.')
+        location=_file,avoid='SAM 图像分割、SAM 3D Objects、独立 DINOv3 权重或其他版本的文件。请在各自对应的行导入三个受支持的 SAM 文件。')
 
 def manual_download_page(key: str) -> str:
     model = BY_KEY[key]
@@ -193,43 +193,43 @@ def manual_instructions_html(key: str) -> str:
     """Local download guidance with official, user-opened web links."""
     from html import escape
     model = BY_KEY[key]
-    fallback = ('Download the neutral body model from its official website, accept its terms, '
-        'extract the archive, then use Import to select ' + model.path.name + '.'
+    fallback = ('从其官方网站下载中立身体模型，接受其条款，'
+        '解压后使用“导入”选择 ' + model.path.name + '。'
         if key in {'smplx','smpl'} else
-        'Download ' + model.path.name + ' using the source links below. '
-        'Return to this row and choose Import to register the downloaded file. '
-        'Only the supported model version will pass validation.')
+        '使用下方来源链接下载 ' + model.path.name + '。'
+        '然后回到此行并选择“导入”注册已下载文件。'
+        '仅受支持的模型版本才能通过校验。')
     instructions = MANUAL_INSTRUCTIONS.get(key, fallback)
-    links = [('Official website', model.url)]
+    links = [('官方网站', model.url)]
     if key in {'smplx','smpl'}:
-        links.append(('Download page (sign-in required)', manual_download_page(key)))
+        links.append(('下载页面（需要登录）', manual_download_page(key)))
     if key in {'mamma','mamma_vertices'}:
-        links.append(('MAMMA Data (registration and sign-in required)', 'https://mamma.is.tue.mpg.de/download.php'))
+        links.append(('MAMMA 数据（需要注册并登录）', 'https://mamma.is.tue.mpg.de/download.php'))
     if model.drive_id:
-        links.append(('Download file: ' + model.path.name, 'https://drive.google.com/file/d/' + model.drive_id + '/view'))
+        links.append(('下载文件：' + model.path.name, 'https://drive.google.com/file/d/' + model.drive_id + '/view'))
     elif model.download_url:
-        links.append(('Download file: ' + model.path.name, model.download_url))
+        links.append(('下载文件：' + model.path.name, model.download_url))
     if key == 'smplh':
-        links.insert(0,('Recommended AMASS download: smplh.tar.xz (sign-in required)',
+        links.insert(0,('推荐 AMASS 下载：smplh.tar.xz（需要登录）',
             manual_download_page(key)))
     if key == 'mano_right':
-        links.insert(0,('Recommended download: mano_v1_2.zip (sign-in required)',
+        links.insert(0,('推荐下载：mano_v1_2.zip（需要登录）',
             manual_download_page(key)))
     if key == 'flow_vggt':
-        links.append(('Files: vggt_omega_1b_512.pt',
+        links.append(('文件：vggt_omega_1b_512.pt',
                       model.url + '/blob/main/vggt_omega_1b_512.pt'))
     if key in SAM_MANUAL_FILES:
-        links.append(('Supported file: ' + SAM_MANUAL_FILES[key],
+        links.append(('支持的文件：' + SAM_MANUAL_FILES[key],
                       model.url + '/blob/' + SAM_REV + '/' + SAM_MANUAL_FILES[key]))
     details = MANUAL_DETAILS.get(key, {})
-    body = '<p><b>File to import:</b> <code>' + escape(model.path.name) + '</code></p>'
+    body = '<p><b>要导入的文件：</b> <code>' + escape(model.path.name) + '</code></p>'
     if details.get('selection'):
-        body += '<p><b>Choose on the website:</b><br/>' + escape(details['selection']) + '</p>'
-    body += '<p><b>Steps</b><br/>' + escape(instructions).replace('\n', '<br/>') + '</p>'
+        body += '<p><b>在网站上选择：</b><br/>' + escape(details['selection']) + '</p>'
+    body += '<p><b>步骤</b><br/>' + escape(instructions).replace('\n', '<br/>') + '</p>'
     if details.get('location'):
-        body += '<p><b>File location after download / extraction:</b><br/><code>' + escape(details['location']) + '</code></p>'
+        body += '<p><b>下载/解压后的文件位置：</b><br/><code>' + escape(details['location']) + '</code></p>'
     if details.get('avoid'):
-        body += '<p><b>Do not select:</b><br/>' + escape(details['avoid']) + '</p>'
+        body += '<p><b>不要选择：</b><br/>' + escape(details['avoid']) + '</p>'
     return body + ''.join(
         '<p><a style="color:#84c9ff" href="' + escape(url, quote=True) + '">' +
         escape(title) + '</a></p>' for title, url in links)

@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 from .video_preview import PreviewDecoder
 from .viewport import MotionView
+from .i18n import tr
 
 COCO_BONES = [(5, 6), (5, 7), (7, 9), (6, 8), (8, 10), (5, 11), (6, 12), (11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (0, 1), (0, 2), (1, 3), (2, 4)]
 
@@ -231,7 +232,7 @@ class VideoView(QWidget):
         painter.fillRect(self.rect(), QColor("#202020"))
         if self.frame is None:
             painter.setPen(QColor("#afbdd2"))
-            painter.drawText(self.rect(), Qt.AlignCenter, "Open a video to begin\nMP4 · MOV · AVI")
+            painter.drawText(self.rect(), Qt.AlignCenter, tr("Open a video to begin\nMP4 · MOV · AVI"))
             return
         rect = self.image_rect()
         angle=0. if self.external_mode else self.preview_rotation%360

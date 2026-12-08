@@ -1,6 +1,8 @@
 """Bounded, display-only correction plane in viewport world coordinates."""
 import numpy as np
 
+from .i18n import tr
+
 COLOR = '#e8b66b'
 _ticks = np.arange(-1., 1.001, .25)
 LINES = np.asarray([segment for t in _ticks for segment in
@@ -32,7 +34,7 @@ def clip_polygon(points,eye,basis,near=.08):
 
 def label(height,grid,automatic,pending,enabled):
     delta=height-grid
-    relation='at grid' if abs(delta)<.0005 else f'{abs(delta)*100:.1f} cm '+('above grid' if delta>0 else 'below grid')
-    title=f'Correction floor  Y {height:+.3f} m | {relation} | '+('Auto' if automatic else 'Manual')
-    status=('Apply Correction to update motion' if pending else 'Applied correction floor') if enabled else 'Correction off | Reference plane only'
+    relation=tr('at grid') if abs(delta)<.0005 else f'{abs(delta)*100:.1f} cm '+tr('above grid' if delta>0 else 'below grid')
+    title=f'{tr("Correction floor")}  Y {height:+.3f} m | {relation} | '+tr('Auto' if automatic else 'Manual')
+    status=tr('Apply Correction to update motion' if pending else 'Applied correction floor') if enabled else tr('Correction off | Reference plane only')
     return title,status

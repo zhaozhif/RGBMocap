@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ExMR Mocap</title>
+<style>
+:root{--bg:#0f1117;--card:#1a1d27;--accent:#4f9cf9;--ok:#3dd68c;--err:#f05252;--muted:#6b7280;--text:#e5e7eb}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:2rem 1rem}
+h1{font-size:1.6rem;font-weight:600;margin-bottom:.3rem}
+.subtitle{color:var(--muted);margin-bottom:2rem;font-size:.9rem}
+.card{background:var(--card);border-radius:12px;padding:1.5rem;width:100%;max-width:560px;margin-bottom:1.5rem;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.card h2{font-size:1rem;margin-bottom:1rem;color:var(--accent)}
+.drop-zone{border:2px dashed #374151;border-radius:10px;padding:2.5rem 1rem;text-align:center;cursor:pointer;transition:border-color .2s}
+.drop-zone:hover,.drop-zone.over{border-color:var(--accent)}
+.drop-zone svg{width:48px;height:48px;stroke:var(--muted);margin-bottom:.8rem}
+.drop-zone p{color:var(--muted);font-size:.85rem}
+.btn{display:inline-flex;align-items:center;gap:.4rem;background:var(--accent);color:#fff;border:none;border-radius:8px;padding:.6rem 1.2rem;font-size:.9rem;cursor:pointer;margin-top:1rem;transition:opacity .15s}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.secondary{background:#374151}
+.progress-bar{height:6px;background:#374151;border-radius:3px;overflow:hidden;margin-top:.8rem;display:none}
+.progress-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.status-text{font-size:.8rem;color:var(--muted);margin-top:.4rem}
+.job-list{margin-top:.5rem}
+.job-item{background:#23262f;border-radius:8px;padding:.8rem 1rem;margin-bottom:.5rem;display:flex;justify-content:space-between;align-items:center}
+.job-item .name{font-size:.85rem}
+.job-item .meta{font-size:.75rem;color:var(--muted)}
+.badge{font-size:.7rem;padding:.2rem .5rem;border-radius:4px;font-weight:600}
+.badge.running{background:#1e3a5f;color:var(--accent)}
+.badge.done{background:#1a3d2e;color:var(--ok)}
+.badge.err{background:#3d1f1f;color:var(--err)}
+.error-msg{color:var(--err);font-size:.8rem;margin-top:.5rem}
+.links{display:flex;gap:.5rem;margin-top:.5rem}
+.link-btn{background:#23262f;color:var(--text);border:1px solid #374151;border-radius:6px;padding:.3rem .7rem;font-size:.75rem;text-decoration:none;cursor:pointer}
+.link-btn:hover{border-color:var(--accent);color:var(--accent)}
+footer{margin-top:2rem;color:var(--muted);font-size:.75rem}
+</style>
+</head>
+<body>
+<h1>ExMR Mocap Server</h1>
+<p class="subtitle">Upload a video → run tracking → download FBX / BVH</p>
+
+<div class="card">
+  <h2>📤 Upload Video</h2>
+  <div class="drop-zone" id="dropZone">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5"><path d="M12 16V4m0 0L8 8m4-4l4 4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+    <p>拖放视频到这里，或点击选择<br/><span style="font-size:.75rem">MP4 / MOV / AVI / MKV，最大 4 GB</span></p>
+  </div>
+  <input type="file" id="fileInput" accept=".mp4,.mov,.avi,.mkv,.webm,.wmv" style="display:none"/>
+  <div class="progress-bar" id="uploadBar"><div class="progress-fill" id="uploadFill" style="width:0%"></div></div>
+  <p class="status-text" id="uploadStatus"></p>
+  <button class="btn" id="runBtn" disabled>▶ Run Pipeline</button>
+</div>
+
+<div class="card">
+  <h2>📊 Jobs</h2>
+  <div class="job-list" id="jobList"><p style="color:var(--muted);font-size:.85rem">No jobs yet</p></div>
+</div>
+
+<footer>ExMR Web Server · <span id="healthDot" style="color:var(--ok)">● Online</span></footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const API = ''; // relative to server root
+
+// ── Upload ────────────────────────────────────────────────────────
+let selectedFile = null;
+const dropZone = $('#dropZone');
+const fileInput = $('#fileInput');
+
+dropZone.onclick = () => fileInput.click();
+dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add('over'); };
+dropZone.ondragleave = () => dropZone.classList.remove('over');
+dropZone.ondrop = e => { e.preventDefault(); dropZone.classList.remove('over'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); };
+fileInput.onchange = () => { if(fileInput.files[0]) handleFile(fileInput.files[0]); };
+
+async function handleFile(file) {
+  selectedFile = file;
+  $('#uploadStatus').textContent = `Selected: ${file.name} (${(file.size/1024/1024).toFixed(1)} MB)`;
+  const bar = $('#uploadBar'), fill = $('#uploadFill');
+  bar.style.display = 'block';
+  fill.style.width = '10%';
+
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const r = await fetch(`${API}/upload`, {method:'POST', body:fd});
+    if(!r.ok) throw new Error(await r.text());
+    const data = await r.json();
+    fill.style.width = '100%';
+    $('#uploadStatus').textContent += '  ✓ Uploaded';
+    $('#runBtn').disabled = false;
+    $('#runBtn').onclick = () => startJob(data.id);
+  } catch(e) {
+    fill.style.backgroundColor = 'var(--err)';
+    $('#uploadStatus').textContent = 'Upload failed: ' + e.message;
+    selectedFile = null;
+  }
+}
+
+// ── Run Job ───────────────────────────────────────────────────────
+async function startJob(videoId) {
+  try {
+    const r = await fetch(`${API}/run/${encodeURIComponent(videoId)}`, {method:'POST'});
+    if(!r.ok) throw new Error(await r.text());
+    const data = await r.json();
+    pollJob(data.job_id);
+  } catch(e) { alert('Start failed: ' + e.message); }
+}
+
+async function pollJob(jobId) {
+  const tick = async () => {
+    try {
+      const r = await fetch(`${API}/status/${jobId}`);
+      if(!r.ok) return;
+      const j = await r.json();
+      renderJob(j);
+      if(!j.finished) setTimeout(tick, 2000);
+    } catch(e) { setTimeout(tick, 3000); }
+  };
+  tick();
+}
+
+function renderJob(j) {
+  const list = $('#jobList');
+  let el = document.getElementById('job-'+j.job_id);
+  if(!el) {
+    el = document.createElement('div'); el.className='job-item'; el.id='job-'+j.job_id;
+    el.innerHTML=`
+      <div>
+        <div class="name">${j.job_id}</div>
+        <div class="meta" id="msg-${j.job_id}">${j.message}</div>
+        <div class="progress-bar" id="bar-${j.job_id}" style="display:block;height:4px"><div class="progress-fill" id="fill-${j.job_id}" style="width:${(j.progress/j.total*100).toFixed(1)}%"></div></div>
+        <div class="error-msg" id="err-${j.job_id}"></div>
+      </div>
+      <div class="links" id="links-${j.job_id}"></div>`;
+    list.prepend(el);
+    // Remove placeholder text if present
+    const ph = list.querySelector('p'); if(ph) ph.remove();
+  }
+  const badgeCls = j.status==='done'?'done':j.status==='failed'?'err':'running';
+  const badgeText = j.status==='done'?'Done':j.status==='failed'?'Failed':'Running';
+  // Update badge
+  let badge = el.querySelector('.badge');
+  if(!badge){badge=document.createElement('span');badge.className='badge '+badgeCls;el.querySelector('.name').after(badge);}
+  else{badge.className='badge '+badgeCls;}
+  badge.textContent=badgeText;
+  $('#msg-'+j.job_id).textContent=j.message||'';
+  $('#fill-'+j.job_id).style.width=(j.total?((j.progress/j.total)*100):0)+'%';
+  $('#err-'+j.job_id).textContent=j.error||'';
+
+  if(j.finished && j.output) {
+    let linksEl = $('#links-'+j.job_id);
+    linksEl.innerHTML=`
+      <a class="link-btn" href="${API}/results/${j.job_id}/fbx" download>⬇ FBX</a>
+      <a class="link-btn" href="${API}/results/${j.job_id}/bvh" download>⬇ BVH</a>
+      <a class="link-btn" href="${API}/results/${j.job_id}/project.zip" download>📦 Project</a>`;
+  }
+}
+
+// ── Refresh list on load ──────────────────────────────────────────
+(async()=>{
+  try {
+    const r = await fetch(`${API}/list-jobs`);
+    const jobs = await r.json();
+    jobs.forEach(renderJob);
+  } catch(e) {}
+  // Health indicator
+  fetch(`${API}/health`).then(r=>r.json()).then(d=>{
+    const dot=$('#healthDot');
+    dot.textContent=d.ok?'● Online':'● Offline';
+  }).catch(()=>{$('#healthDot').textContent='● Unknown';$('#healthDot').style.color='var(--err)'});
+})();
+</script>
+</body>
+</html>

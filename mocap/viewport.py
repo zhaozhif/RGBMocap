@@ -15,6 +15,7 @@ from PySide6.QtOpenGLWidgets import QOpenGLWidget
 from .preview_data import mapped_array, motion_summary, close_array
 from .foot_contacts import FOOT_COLORS
 from .footlock_editor import CONTACT_COLORS
+from .i18n import tr
 
 OPENGL_VIEW = os.environ.get("QT_QPA_PLATFORM") != "offscreen"
 ViewportBase = QOpenGLWidget if OPENGL_VIEW else QWidget
@@ -541,7 +542,7 @@ class MotionView(ViewportBase):
             self._paint_camera=self.camera()
             try:self._pear_renderer.paint(self)
             except Exception as e:self.live_message='PEAR preview: '+str(e)
-            self._pear_notice.setGeometry(self.rect());self._pear_notice.setText(self.live_message)
+            self._pear_notice.setGeometry(self.rect());self._pear_notice.setText(tr(self.live_message))
             self._pear_notice.setVisible(bool(self.live_message));return
         self._pear_notice.hide()
         self.paint_scene(None)
@@ -795,7 +796,7 @@ class MotionView(ViewportBase):
         elif not actors:
             self._empty_people_notice='No checked person has motion at this time.\nCheck a person or reconstruct the selected result.'
         painter.setPen(QColor('#bebebe'))
-        painter.drawText(18,53,f'{len(actors)} people visible | Shared camera / world')
+        painter.drawText(18,53,tr(f'{len(actors)} people visible | Shared camera / world'))
         warnings=self.people_scene.warnings
         if self.mesh_error or warnings:
             painter.setPen(QColor('#e0b06c'))
@@ -853,7 +854,7 @@ class MotionView(ViewportBase):
             line3d([0, self.grid_floor + .001, -edge], [0, self.grid_floor + .001, edge], "#4c759c", 1.1)
         painter.setRenderHint(QPainter.Antialiasing, True)
         if self.live_active:
-            painter.setPen(QColor("#dddddd"));painter.drawText(self.rect(),Qt.AlignCenter|Qt.TextWordWrap,self.live_message);painter.end();return
+            painter.setPen(QColor("#dddddd"));painter.drawText(self.rect(),Qt.AlignCenter|Qt.TextWordWrap,tr(self.live_message));painter.end();return
         correction_plane_visible=self.draw_correction_floor(painter,lines3d)
         self.name_labels_presented=[]
         bone_actors=[]
@@ -865,15 +866,15 @@ class MotionView(ViewportBase):
                 bone_actors=actors
             else:
                 painter.setPen(QColor('#bcbcbc'))
-                painter.drawText(self.rect().adjusted(25,60,-25,-60),Qt.AlignCenter|Qt.TextWordWrap,self.scene_message)
+                painter.drawText(self.rect().adjusted(25,60,-25,-60),Qt.AlignCenter|Qt.TextWordWrap,tr(self.scene_message))
             if self.mesh_error:
                 painter.setPen(QColor('#e0b06c'));painter.drawText(self.rect().adjusted(18,80,-100,-80),Qt.AlignTop|Qt.TextWordWrap,self.mesh_error)
         elif not self.single_actor_visible:
-            self._empty_people_notice=f'{self.actor_name} is hidden. Check it in the People list to show.'
+            self._empty_people_notice=tr(f'{self.actor_name} is hidden. Check it in the People list to show.')
         elif self.joints is None and not (self.character_workspace and self.character_workspace.characters):
             painter.setPen(QColor("#bcbcbc"))
             painter.drawText(self.rect().adjusted(25, 30, -25, -30), Qt.AlignCenter | Qt.TextWordWrap,
-                             "No motion loaded\n\nReconstruct a motion or open a project\nto compare the initial and refined animation.")
+                             tr("No motion loaded\n\nReconstruct a motion or open a project\nto compare the initial and refined animation."))
         elif self.joints is not None:
             index = min(self.index, len(self.joints) - 1)
             joints = self.joints[index, :22]
@@ -916,7 +917,7 @@ class MotionView(ViewportBase):
             self.draw_mesh(painter,index)
             bone_actors=None
             painter.setPen(QColor("#bebebe"))
-            painter.drawText(QRectF(18, 39, self.width() - 36, 20), Qt.AlignLeft, f"Frame {index + 1} / {len(self.joints)}")
+            painter.drawText(QRectF(18, 39, self.width() - 36, 20), Qt.AlignLeft, tr(f"Frame {index + 1} / {len(self.joints)}"))
             painter.drawText(QRectF(18, 60, self.width() - 36, 20), Qt.AlignLeft,
                              f"X {joints[0, 0]:+.2f}   Z {joints[0, 2]:+.2f} m")
         if self.show_cameras:
@@ -944,7 +945,7 @@ class MotionView(ViewportBase):
             painter.drawText(self.rect().adjusted(25,60,-25,-60),Qt.AlignCenter|Qt.TextWordWrap,
                 self._empty_people_notice)
         painter.setPen(QColor("#dedede"))
-        painter.drawText(18, 23, "User Perspective" if self.view_name == "Perspective" else self.view_name + " Perspective")
+        painter.drawText(18, 23, tr("User Perspective" if self.view_name == "Perspective" else self.view_name + " Perspective"))
         if correction_plane_visible:
             from .floor_overlay import COLOR,label
             title,status=label(self.correction_floor,self.grid_floor,self.correction_floor_auto,
@@ -960,14 +961,14 @@ class MotionView(ViewportBase):
         hint_font.setPixelSize(11)
         painter.setFont(hint_font)
         painter.setPen(QColor("#999999"))
-        hint = "LMB: Orbit  |  MMB / RMB: Pan  |  Wheel: Zoom  |  Double-click: Frame"
+        hint = tr("LMB: Orbit  |  MMB / RMB: Pan  |  Wheel: Zoom  |  Double-click: Frame")
         hint_width = max(0, self.width() - 30)
         hint = painter.fontMetrics().elidedText(hint, Qt.ElideRight, hint_width)
         painter.drawText(QRectF(15, self.height() - 43, hint_width, 17), Qt.AlignLeft | Qt.AlignVCenter, hint)
         painter.restore()
         painter.setPen(QColor("#a8a8a8"))
         painter.drawText(QRectF(15, self.height() - 26, self.width() - 30, 20), Qt.AlignRight,
-                         f"Grid Y {self.grid_floor:+.3f} m | 20 m | 0.25 / 1 m | Y up")
+                         tr(f"Grid Y {self.grid_floor:+.3f} m | 20 m | 0.25 / 1 m | Y up"))
         # Six clickable axis endpoints, drawn back to front in camera space.
         _, basis = self.camera()
         origin = QPointF(self.width() - 56, 58)

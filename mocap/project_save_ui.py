@@ -72,7 +72,8 @@ class ProjectSaving:
             self.motion_view.auto_fit = False
             self.motion_view.update()
             self.status.setText('Project saved: ' + str(root))
-            self.task_info.setText(self.task_info.text().replace('Stopped','Done',1))
+            text = self.task_info.text().replace('Stopped','Done').replace('已停止','已完成')
+            self.task_info.setText(text)
             self.progress.setRange(0,100);self.progress.setValue(100)
         elif not self.failed:
             self.status.setText('Project save cancelled. The current project was kept.')
