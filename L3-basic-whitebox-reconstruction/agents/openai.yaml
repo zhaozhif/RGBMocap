@@ -1,0 +1,4 @@
+interface:
+  display_name: "L3 进阶白膜（内置 L3.blend）"
+  short_description: "L3 白膜复刻（Eevee 统一渲染）：使用包内相对路径 assets/models/L3.blend，优先对齐构图、空间、运镜、头身朝向与手部交互"
+  default_prompt: "使用 $L3-basic-whitebox-reconstruction 按原片制作 L3 白膜（采用包内 assets/models/L3.blend），优先对齐构图、运镜和角色动作，并区分每名角色的颜色。"
